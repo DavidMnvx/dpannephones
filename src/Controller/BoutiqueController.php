@@ -6,7 +6,6 @@ use App\Entity\Article;
 use App\Entity\Cart;
 use App\Entity\CartItem;
 use App\Entity\Commande;
-use App\Entity\CommandeItem;
 use App\Repository\CategoryRepository;
 use App\Repository\PromoCodeRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -251,21 +250,33 @@ class BoutiqueController extends AbstractController
         ]);
     }
 
-    #[Route('/cart/add/{id}', name: 'cart_add', methods: ['GET'])]
+    // POST uniquement pour AGIR : les robots qui moissonnent les liens (crawlers IA,
+    // scrapers déguisés en navigateurs) suivaient les GET et créaient des milliers de
+    // paniers fantômes — constat du 17/12 : 82 % des « ajouts panier » venaient d'eux.
+    // Un GET (vieux lien, bot) redirige vers la fiche sans rien toucher.
+    #[Route('/cart/add/{id}', name: 'cart_add', methods: ['GET', 'POST'])]
     public function add(Article $article, Request $request, EntityManagerInterface $em, SessionInterface $session): Response
     {
+        if (!$request->isMethod('POST')) {
+            return $this->redirectToRoute('boutique_show', ['id' => $article->getId()]);
+        }
+        if (!$this->isCsrfTokenValid('cart', (string) $request->request->get('_token'))) {
+            $this->addFlash('warning', 'Votre session a expiré — réessayez.');
+            return $this->redirectToRoute('boutique_show', ['id' => $article->getId()]);
+        }
+
         $cart = $this->getOrCreateCart($em, $session);
 
         // Les options (couleur, modèle) font partie de l'identité de la ligne :
         // un même article en blanc et en noir = deux lignes distinctes du panier
         $options = [];
-        $model = $request->query->get('model');
+        $model = $request->request->get('model');
         $catTemplate = $em->getRepository(\App\Entity\Category::class)
             ->findOneBy(['slug' => $article->getCategorie()])?->getSpecsTemplate() ?? $article->getCategorie();
         if ($model && in_array($catTemplate, ['film_hydrogel', 'coque'], true)) {
             $options['model'] = $model;
         }
-        $color = $request->query->get('color');
+        $color = $request->request->get('color');
         if ($color) {
             $options['color'] = $color;
         }
@@ -285,49 +296,16 @@ class BoutiqueController extends AbstractController
         return $this->redirectToRoute('boutique_index');
     }
 
-    #[Route('/cart/confirm', name: 'cart_confirm', methods: ['GET'])]
-    public function confirm(EntityManagerInterface $em, SessionInterface $session): Response
+    // {id} désigne désormais la LIGNE de panier (CartItem), pas l'article —
+    // indispensable pour distinguer deux couleurs d'un même article
+    #[Route('/cart/increment/{id}', name: 'cart_increment', methods: ['GET', 'POST'])]
+    public function increment(int $id, Request $request, EntityManagerInterface $em, SessionInterface $session): Response
     {
-        $cart = $this->getCurrentCart($em, $session);
-
-        if (!$cart || $cart->getItems()->isEmpty()) {
+        // GET = bot ou vieux lien : on n'agit jamais, on montre juste le panier
+        if (!$request->isMethod('POST') || !$this->isCsrfTokenValid('cart', (string) $request->request->get('_token'))) {
             return $this->redirectToRoute('cart_index');
         }
 
-        $commande = new Commande();
-        $total = 0;
-
-        foreach ($cart->getItems() as $cartItem) {
-            $item = new CommandeItem();
-            $item->setArticle($cartItem->getArticle());
-            $item->setArticleName($cartItem->getDisplayName());
-            $item->setPrix($cartItem->getArticle()->getPrice());
-            $item->setQuantite($cartItem->getQuantity());
-            $commande->addItem($item);
-            $total += $cartItem->getArticle()->getPrice() * $cartItem->getQuantity();
-        }
-
-        $commande->setTotal($total);
-        if ($session->get('shipping_mode') === 'mondial_relay' && is_array($session->get('relay_point'))) {
-            $commande->setRelayPoint($session->get('relay_point'));
-        }
-        $em->persist($commande);
-
-        // Vider le panier
-        $em->remove($cart);
-        $em->flush();
-        $session->remove('cart_id');
-
-        $this->addFlash('success', 'Votre commande a bien été enregistrée ! Nous vous contacterons rapidement.');
-
-        return $this->redirectToRoute('boutique_index');
-    }
-
-    // {id} désigne désormais la LIGNE de panier (CartItem), pas l'article —
-    // indispensable pour distinguer deux couleurs d'un même article
-    #[Route('/cart/increment/{id}', name: 'cart_increment', methods: ['GET'])]
-    public function increment(int $id, EntityManagerInterface $em, SessionInterface $session): Response
-    {
         $cartItem = $this->findOwnCartItem($id, $em, $session);
         if ($cartItem) {
             $cartItem->setQuantity($cartItem->getQuantity() + 1);
@@ -336,9 +314,14 @@ class BoutiqueController extends AbstractController
         return $this->redirectToRoute('cart_index');
     }
 
-    #[Route('/cart/decrement/{id}', name: 'cart_decrement', methods: ['GET'])]
-    public function decrement(int $id, EntityManagerInterface $em, SessionInterface $session): Response
+    #[Route('/cart/decrement/{id}', name: 'cart_decrement', methods: ['GET', 'POST'])]
+    public function decrement(int $id, Request $request, EntityManagerInterface $em, SessionInterface $session): Response
     {
+        // GET = bot ou vieux lien : on n'agit jamais, on montre juste le panier
+        if (!$request->isMethod('POST') || !$this->isCsrfTokenValid('cart', (string) $request->request->get('_token'))) {
+            return $this->redirectToRoute('cart_index');
+        }
+
         $cartItem = $this->findOwnCartItem($id, $em, $session);
         if ($cartItem) {
             if ($cartItem->getQuantity() <= 1) {
@@ -351,9 +334,14 @@ class BoutiqueController extends AbstractController
         return $this->redirectToRoute('cart_index');
     }
 
-    #[Route('/cart/remove/{id}', name: 'cart_remove', methods: ['GET'])]
-    public function remove(int $id, EntityManagerInterface $em, SessionInterface $session): Response
+    #[Route('/cart/remove/{id}', name: 'cart_remove', methods: ['GET', 'POST'])]
+    public function remove(int $id, Request $request, EntityManagerInterface $em, SessionInterface $session): Response
     {
+        // GET = bot ou vieux lien : on n'agit jamais, on montre juste le panier
+        if (!$request->isMethod('POST') || !$this->isCsrfTokenValid('cart', (string) $request->request->get('_token'))) {
+            return $this->redirectToRoute('cart_index');
+        }
+
         $cartItem = $this->findOwnCartItem($id, $em, $session);
         if ($cartItem) {
             $em->remove($cartItem);

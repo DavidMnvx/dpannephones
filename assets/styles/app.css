@@ -18677,3 +18677,16 @@ tr.anchor-row:target > td { animation: ligne-retrouvee 2.4s ease-out; }
     60%  { background-color: #fff8dd; }
     100% { background-color: transparent; }
 }
+
+/* ═══════════════════════════════════════════════════
+   PANIER EN POST (17/12) — les actions panier sont des
+   formulaires : les robots suiveurs de liens n'ajoutent
+   plus rien. Le form est transparent pour la mise en
+   page, le bouton garde exactement le style du lien.
+═══════════════════════════════════════════════════ */
+.cart-act { display: contents; }
+.cart-act button {
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+}

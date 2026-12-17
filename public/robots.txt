@@ -18,6 +18,9 @@ Disallow: /register
 Disallow: /verify/
 Disallow: /payment/
 Disallow: /cart/
+# Les chemins réels du panier et du tunnel (préfixe /boutique)
+Disallow: /boutique/cart/
+Disallow: /boutique/commande/
 Disallow: /_profiler/
 Disallow: /_wdt/
 Disallow: /_error/

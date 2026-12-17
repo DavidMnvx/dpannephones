@@ -83,29 +83,35 @@
                                     <td class="cart-price">{{ cartItem.article.price|number_format(2, ',', ' ') }} €</td>
                                     <td>
                                         <div class="cart-qty-ctrl">
-                                            <a href="{{ path('cart_decrement', {id: cartItem.id}) }}"
-                                               class="qty-btn qty-btn--minus"
-                                               title="{{ cartItem.quantity == 1 ? 'Retirer l\'article' : 'En retirer un' }}">
-                                                {% if cartItem.quantity == 1 %}
-                                                    <i class="fas fa-trash-alt" style="font-size:11px;"></i>
-                                                {% else %}
-                                                    <i class="fas fa-minus"></i>
-                                                {% endif %}
-                                            </a>
+                                            <form method="post" action="{{ path('cart_decrement', {id: cartItem.id}) }}" class="cart-act">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                                                <button type="submit" class="qty-btn qty-btn--minus"
+                                                        title="{{ cartItem.quantity == 1 ? 'Retirer l\'article' : 'En retirer un' }}">
+                                                    {% if cartItem.quantity == 1 %}
+                                                        <i class="fas fa-trash-alt" style="font-size:11px;"></i>
+                                                    {% else %}
+                                                        <i class="fas fa-minus"></i>
+                                                    {% endif %}
+                                                </button>
+                                            </form>
                                             <span class="qty-value">{{ cartItem.quantity }}</span>
-                                            <a href="{{ path('cart_increment', {id: cartItem.id}) }}"
-                                               class="qty-btn qty-btn--plus"
-                                               title="En ajouter un">
-                                                <i class="fas fa-plus"></i>
-                                            </a>
+                                            <form method="post" action="{{ path('cart_increment', {id: cartItem.id}) }}" class="cart-act">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                                                <button type="submit" class="qty-btn qty-btn--plus" title="En ajouter un">
+                                                    <i class="fas fa-plus"></i>
+                                                </button>
+                                            </form>
                                         </div>
                                     </td>
                                     <td class="cart-price">{{ (cartItem.article.price * cartItem.quantity)|number_format(2, ',', ' ') }} €</td>
                                     <td>
                                         {# Suppression directe, sans dialogue système : l'action est réversible en un clic depuis la boutique #}
-                                        <a href="{{ path('cart_remove', {id: cartItem.id}) }}" class="btn-remove" title="Retirer l'article">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </a>
+                                        <form method="post" action="{{ path('cart_remove', {id: cartItem.id}) }}" class="cart-act">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                                            <button type="submit" class="btn-remove" title="Retirer l'article">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </form>
                                     </td>
                                 </tr>
                             {% endfor %}

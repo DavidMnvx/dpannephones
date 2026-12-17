@@ -381,7 +381,8 @@
 
                         {% if brandModels is not empty %}
                             {# Sélecteur marque + modèle avec filtrage JS #}
-                            <form method="get" action="{{ path('cart_add', {id: article.id}) }}" class="hydrogel-form" id="hydrogel-form">
+                            <form method="post" action="{{ path('cart_add', {id: article.id}) }}" class="hydrogel-form" id="hydrogel-form">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
 
                                 <label class="hydrogel-label"><i class="fas fa-mobile-alt mr-1"></i> Sélectionnez votre téléphone</label>
 
@@ -445,7 +446,8 @@
 
                         {% elseif flatModels is not empty %}
                             {# Fallback : liste plate sans marque #}
-                            <form method="get" action="{{ path('cart_add', {id: article.id}) }}" class="hydrogel-form">
+                            <form method="post" action="{{ path('cart_add', {id: article.id}) }}" class="hydrogel-form">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
                                 <label class="hydrogel-label"><i class="fas fa-mobile-alt mr-1"></i> Sélectionnez votre modèle</label>
                                 <select name="model" class="hydrogel-select" required>
                                     <option value="">— Choisir un modèle compatible —</option>
@@ -459,16 +461,22 @@
                                 </button>
                             </form>
                         {% else %}
-                            <a href="{{ path('cart_add', {id: article.id}) }}" class="btn-cart-detail">
-                                <i class="fas fa-shield-alt"></i> Ajouter au panier
-                            </a>
+                            <form method="post" action="{{ path('cart_add', {id: article.id}) }}" class="cart-act">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                                <button type="submit" class="btn-cart-detail">
+                                    <i class="fas fa-shield-alt"></i> Ajouter au panier
+                                </button>
+                            </form>
                         {% endif %}
 
                     {% else %}
-                        <a href="{{ path('cart_add', {id: article.id}) }}" class="btn-cart-detail">
-                            <i class="fas fa-cart-plus"></i>
-                            Ajouter au panier
-                        </a>
+                        <form method="post" action="{{ path('cart_add', {id: article.id}) }}" class="cart-act">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                            <button type="submit" class="btn-cart-detail">
+                                <i class="fas fa-cart-plus"></i>
+                                Ajouter au panier
+                            </button>
+                        </form>
                     {% endif %}
 
                     <div class="article-buy-reassurance">

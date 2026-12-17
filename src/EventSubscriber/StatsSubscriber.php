@@ -62,7 +62,8 @@ class StatsSubscriber implements EventSubscriberInterface
         $aCompter = match ($route) {
             'boutique_index'   => $this->premiereVisiteDuJour($request) ? [DailyStat::VISITE_BOUTIQUE, ''] : null,
             'boutique_show'    => [DailyStat::VUE_FICHE, (string) $request->attributes->get('id')],
-            'cart_add'         => [DailyStat::AJOUT_PANIER, ''],
+            // POST seulement : un GET sur cette route est un bot ou un vieux lien, il n'ajoute rien
+            'cart_add'         => $request->isMethod('POST') ? [DailyStat::AJOUT_PANIER, ''] : null,
             // Seul le départ vers Stripe compte : les autres redirections renvoient
             // au panier (vide) ou à l'étape livraison (mode non choisi)
             'payment_checkout' => $this->partVersLExterieur($request, $response) ? [DailyStat::CHECKOUT, ''] : null,

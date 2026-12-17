@@ -680,13 +680,19 @@
                                 </div>
                                 <span class="mini-cart-item-name">{{ cartItem.article.name }}{% if cartItem.options and cartItem.options.color is defined %} · {{ cartItem.options.color }}{% endif %}</span>
                                 <div class="mini-qty-ctrl">
-                                    <a href="{{ path('cart_decrement', {id: cartItem.id}) }}" class="mini-qty-btn" title="{{ cartItem.quantity == 1 ? 'Retirer l\'article' : 'En retirer un' }}">
-                                        {% if cartItem.quantity == 1 %}<i class="fas fa-trash-alt" style="font-size:9px;"></i>{% else %}<i class="fas fa-minus"></i>{% endif %}
-                                    </a>
+                                    <form method="post" action="{{ path('cart_decrement', {id: cartItem.id}) }}" class="cart-act">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                                        <button type="submit" class="mini-qty-btn" title="{{ cartItem.quantity == 1 ? 'Retirer l\'article' : 'En retirer un' }}">
+                                            {% if cartItem.quantity == 1 %}<i class="fas fa-trash-alt" style="font-size:9px;"></i>{% else %}<i class="fas fa-minus"></i>{% endif %}
+                                        </button>
+                                    </form>
                                     <span class="mini-qty-val">{{ cartItem.quantity }}</span>
-                                    <a href="{{ path('cart_increment', {id: cartItem.id}) }}" class="mini-qty-btn" title="En ajouter un">
-                                        <i class="fas fa-plus"></i>
-                                    </a>
+                                    <form method="post" action="{{ path('cart_increment', {id: cartItem.id}) }}" class="cart-act">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                                        <button type="submit" class="mini-qty-btn" title="En ajouter un">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         {% endfor %}
@@ -823,7 +829,8 @@
 
                 <p class="hydrogel-modal-hint"><i class="fas fa-info-circle mr-1"></i>Sélectionnez la marque puis le modèle de votre smartphone{{ modalColors|length > 0 ? ', et la couleur' : '' }}.</p>
 
-                <form method="get" action="{{ path('cart_add', {id: article.id}) }}" id="hydrogel-form-{{ article.id }}">
+                <form method="post" action="{{ path('cart_add', {id: article.id}) }}" id="hydrogel-form-{{ article.id }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
 
                     <label class="hydrogel-label mt-2">
                         <span class="hydrogel-step-badge">1</span> Marque

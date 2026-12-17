@@ -479,9 +479,10 @@
                             <i class="fas fa-shield-alt"></i> Découvrir
                         </a>
                     {% else %}
-                        <a href="{{ path('cart_add', {id: article.id}) }}" class="btn-cart">
-                            <i class="fas fa-cart-plus"></i> Ajouter
-                        </a>
+                        <form method="post" action="{{ path('cart_add', {id: article.id}) }}" class="cart-act">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cart') }}">
+                            <button type="submit" class="btn-cart"><i class="fas fa-cart-plus"></i> Ajouter</button>
+                        </form>
                     {% endif %}
                 </div>
             </div>
